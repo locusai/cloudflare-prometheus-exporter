@@ -14,11 +14,10 @@ FROM node:24-slim AS runtime
 
 WORKDIR /app
 
-# Install CA certificates for TLS and wrangler globally
+# Use the same locked Wrangler as development and release builds.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
-    && rm -rf /var/lib/apt/lists/* \
-    && npm install -g wrangler
+    && rm -rf /var/lib/apt/lists/*
 
 # Copy dependencies from bun stage
 COPY --from=deps /app/node_modules ./node_modules
@@ -38,7 +37,7 @@ RUN printf '#!/bin/sh\n\
     env | grep -E "^(CLOUDFLARE_|CF_)" | while read -r line; do\n\
     echo "$line" >> .dev.vars\n\
     done\n\
-    exec wrangler dev --local --ip 0.0.0.0 "$@"\n' > /app/entrypoint.sh \
+    exec /app/node_modules/.bin/wrangler dev --local --ip 0.0.0.0 "$@"\n' > /app/entrypoint.sh \
     && chmod +x /app/entrypoint.sh
 
 ENTRYPOINT ["/app/entrypoint.sh"]
